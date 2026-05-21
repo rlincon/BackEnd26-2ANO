@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <input id="user" placeholder="Usuário">
+    <input id="pass" type="password" placeholder="Senha">
+    <button onclick="cadastrar()">Cadastrar</button>
+    <script>
+        function cadastrar() {
+            // Captura os valores dos campos
+            const usuario = document.getElementById('user').value;
+            const senha = document.getElementById('pass').value;
+
+            // Verifica se estão vazios
+            if (usuario === "" || senha === "") {
+                alert("Preencha todos os campos!");
+            } else {
+                // Exibe o resultado e limpa os campos
+                alert("Cadastrado com sucesso: " + usuario);
+                console.log("Dados:", { usuario, senha });
+            }
+        }
+    </script>
+
+</body>
+</html>

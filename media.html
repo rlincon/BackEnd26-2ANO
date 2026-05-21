@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Calculadora de Média</title>
+</head>
+<body>
+<div class="container">
+    <h2>Cálculo de Média</h2>
+    <label>Nota 1:</label>
+    <input type="number" id="nota1" step="0.1">  
+    <label>Nota 2:</label>
+    <input type="number" id="nota2" step="0.1"> 
+    <label>Nota 3:</label>
+    <input type="number" id="nota3" step="0.1">
+    <label>Nota 4:</label>
+    <input type="number" id="nota4" step="0.1">
+    <button onclick="calcular()">Calcular Média</button>
+    <div id="resultado"></div>
+</div>
+<script>
+    function calcular() {
+        const n1 = parseFloat(document.getElementById('nota1').value);
+        const n2 = parseFloat(document.getElementById('nota2').value);
+        const n3 = parseFloat(document.getElementById('nota3').value);
+        const n4 = parseFloat(document.getElementById('nota4').value);
+        if (isNaN(n1) || isNaN(n2) || isNaN(n3) || isNaN(n4)) {
+            document.getElementById('resultado').innerText = "Por favor, preencha todas as notas.";
+            return;
+        }
+        const media = (n1 + n2 + n3 + n4) / 4;
+        document.getElementById('resultado').innerText = `A média final é: ${media.toFixed(1)}`;
+        if (media >= 7) {
+            document.getElementById('resultado').style.color = "green";
+        } else {
+            document.getElementById('resultado').style.color = "red";
+        }
+    }
+</script>
+</body>
+</html>

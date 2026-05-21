@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Pac-Man JS Clássico</title>
+    <style>
+        body {
+            background-color: #111;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            border: 5px solid #0000ff;
+            box-shadow: 0 0 20px rgba(0, 0, 255, 0.5);
+        }
+        .stats {
+            margin-bottom: 10px;
+            font-size: 24px;
+            display: flex;
+            gap: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stats">
+        <div>Nível: <span id="lvl">1</span></div>
+        <div>Pontos: <span id="score">0</span></div>
+        <div>Vidas: <span id="lives">3</span></div>
+    </div>
+    <canvas id="gameCanvas" width="380" height="420"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const lvlEl = document.getElementById('lvl');
+
+        // Configurações do Jogo
+        const size = 20;
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let powerMode = false;
+        let powerTimer = null;
+
+        /**
+         * Mapa: 
+         * 1: Parede | 0: Ponto | 2: Pastilha Poder | 3: Vazio | 4: Casa Fantasmas | 5: Pacman Inicial
+         */
+        const originalMap = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,2,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,2,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
+            [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+            [1,1,1,1,0,1,1,1,3,1,3,1,1,1,0,1,1,1,1],
+            [3,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,3],
+            [1,1,1,1,0,1,3,1,1,4,1,1,3,1,0,1,1,1,1],
+            [3,3,3,3,0,3,3,1,4,4,4,1,3,3,0,3,3,3,3],
+            [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
+            [3,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,3],
+            [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
+            [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,2,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,2,1],
+            [1,0,0,1,0,0,0,0,0,5,0,0,0,0,0,1,0,0,1],
+            [1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1],
+            [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        let map = JSON.parse(JSON.stringify(originalMap));
+
+        // Entidades
+        let pacman = { x: 9, y: 15, dir: 0, nextDir: 0 };
+        let ghosts = [
+            { x: 9, y: 8, color: 'red', dir: 0 },
+            { x: 8, y: 9, color: 'pink', dir: 0 },
+            { x: 9, y: 9, color: 'cyan', dir: 0 },
+            { x: 10, y: 9, color: 'orange', dir: 0 }
+        ];
+
+        // Controles
+        window.addEventListener('keydown', e => {
+            if(e.key === 'ArrowRight') pacman.nextDir = 0;
+            if(e.key === 'ArrowLeft')  pacman.nextDir = 1;
+            if(e.key === 'ArrowUp')    pacman.nextDir = 2;
+            if(e.key === 'ArrowDown')  pacman.nextDir = 3;
+        });
+
+        function drawMap() {
+            for(let y=0; y<map.length; y++) {
+                for(let x=0; x<map[y].length; x++) {
+                    let tile = map[y][x];
+                    if(tile === 1) { // Parede Azul
+                        ctx.fillStyle = '#0000bb';
+                        ctx.fillRect(x*size, y*size, size, size);
+                        ctx.strokeStyle = "#000055";
+                        ctx.strokeRect(x*size, y*size, size, size);
+                    } else if(tile === 0) { // Ponto Amarelo
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(x*size+size/2, y*size+size/2, 2, 0, Math.PI*2);
+                        ctx.fill();
+                    } else if(tile === 2) { // Pastilha Poder
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(x*size+size/2, y*size+size/2, 6, 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+
+        function drawPacman() {
+            ctx.fillStyle = "yellow";
+            ctx.beginPath();
+            ctx.arc(pacman.x*size+size/2, pacman.y*size+size/2, 8, 0.2 * Math.PI, 1.8 * Math.PI);
+            ctx.lineTo(pacman.x*size+size/2, pacman.y*size+size/2);
+            ctx.fill();
+        }
+
+        function drawGhosts() {
+            ghosts.forEach(g => {
+                ctx.fillStyle = powerMode ? "#0000ff" : g.color;
+                ctx.beginPath();
+                ctx.arc(g.x*size+size/2, g.y*size+size/2, 8, Math.PI, 0);
+                ctx.lineTo(g.x*size+size/2+8, g.y*size+size/2+8);
+                ctx.lineTo(g.x*size+size/2-8, g.y*size+size/2+8);
+                ctx.fill();
+            });
+        }
+
+        function moveEntity(e, isPacman = false) {
+            let dx = 0, dy = 0;
+            let dir = isPacman ? e.nextDir : e.dir;
+            
+            if(dir === 0) dx = 1;
+            if(dir === 1) dx = -1;
+            if(dir === 2) dy = -1;
+            if(dir === 3) dy = 1;
+
+            if(map[e.y+dy] && map[e.y+dy][e.x+dx] !== 1) {
+                e.x += dx;
+                e.y += dy;
+                if(isPacman) e.dir = e.nextDir;
+            } else if(!isPacman) {
+                e.dir = Math.floor(Math.random() * 4); // Fantasmas mudam de direção ao bater
+            }
+        }
+
+        function update() {
+            moveEntity(pacman, true);
+
+            // Colisão com itens
+            let currentTile = map[pacman.y][pacman.x];
+            if(currentTile === 0) {
+                map[pacman.y][pacman.x] = 3;
+                score += 10;
+            } else if(currentTile === 2) {
+                map[pacman.y][pacman.x] = 3;
+                score += 50;
+                activatePower();
+            }
+
+            // Mover fantasmas
+            ghosts.forEach(g => {
+                moveEntity(g);
+                if(g.x === pacman.x && g.y === pacman.y) {
+                    if(powerMode) {
+                        g.x = 9; g.y = 9; // Volta para base
+                        score += 200;
+                    } else {
+                        resetPosition();
+                    }
+                }
+            });
+
+            // Verificar se passou de fase
+            if(!map.some(row => row.includes(0))) {
+                nextLevel();
+            }
+
+            scoreEl.innerText = score;
+        }
+
+        function activatePower() {
+            powerMode = true;
+            clearTimeout(powerTimer);
+            powerTimer = setTimeout(() => powerMode = false, 7000);
+        }
+
+        function resetPosition() {
+            lives--;
+            livesEl.innerText = lives;
+            pacman = { x: 9, y: 15, dir: 0, nextDir: 0 };
+            if(lives <= 0) {
+                alert("Game Over! Pontos: " + score);
+                location.reload();
+            }
+        }
+
+        function nextLevel() {
+            level++;
+            lives++; // Vida extra por fase
+            lvlEl.innerText = level;
+            livesEl.innerText = lives;
+            map = JSON.parse(JSON.stringify(originalMap));
+            pacman = { x: 9, y: 15, dir: 0, nextDir: 0 };
+            alert("Nível " + level + "! Você ganhou uma vida extra.");
+        }
+
+        function gameLoop() {
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawMap();
+            drawPacman();
+            drawGhosts();
+            update();
+        }
+
+        setInterval(gameLoop, 150); // Velocidade do jogo
+    </script>
+</body>
+</html>
